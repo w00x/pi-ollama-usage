@@ -1,7 +1,11 @@
 {
   "name": "ollama-usage",
   "version": "1.0.0",
-  "description": "Pi extension: Ollama Cloud usage (plan quota, period countdown and available credits) in the minifooter.",
+  "description": "Pi extension that shows Ollama Cloud usage in the minifooter: plan quota used, period countdown and available credits — one GET per minute, zero runtime deps.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/w00x/pi-ollama-usage.git"
+  },
   "type": "module",
   "keywords": [
     "pi-package",
