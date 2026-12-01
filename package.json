@@ -1,0 +1,47 @@
+{
+  "name": "ollama-usage",
+  "version": "1.0.0",
+  "description": "Pi extension: Ollama Cloud usage (plan quota, period countdown and available credits) in the minifooter.",
+  "type": "module",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "ollama",
+    "ollama-cloud",
+    "status",
+    "minifooter"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "^1.7.0",
+    "@types/node": "^22.0.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.4"
+  },
+  "files": [
+    "src",
+    "README.md",
+    "CHANGELOG.md"
+  ]
+}
