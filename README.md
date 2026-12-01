@@ -1,118 +1,153 @@
-# ollama-usage
+# pi-ollama-usage
 
-Extensión de [Pi](https://pi.dev) que muestra el consumo de **Ollama Cloud** en el minifooter de la TUI: porcentaje consumido del cupo incluido, tiempo restante hasta el fin del periodo y créditos disponibles en USD.
+A [Pi](https://pi.dev) extension that shows **Ollama Cloud** usage in the TUI minifooter: percentage of the included plan quota already used, time remaining until the end of the period, and available credits in USD.
 
 ```text
 Ollama · Plan 27.5% ↻13d 9h · $97.50
 ```
 
-- **Plan 27.5%** — porcentaje consumido de `included.allowance_usd` (`max(0, allowance − balance) / allowance`).
-- **↻13d 9h** — tiempo restante hasta `included.period.until` (se recalcula local cada 30 s, sin red).
-- **$97.50** — créditos disponibles totales: saldo incluido restante + créditos comprados no expirados.
+- **Plan 27.5%** — percentage of `included.allowance_usd` already consumed (`max(0, allowance − balance) / allowance`).
+- **↻13d 9h** — time remaining until `included.period.until` (recomputed locally every 30 s, no network).
+- **$97.50** — total available credits: remaining included balance + non-expired purchased credits.
 
-La extensión solo consulta `GET https://ollama.com/api/balance` (una lectura automática por minuto como máximo; nunca inferencia). Es **condicional al modelo activo**: solo se muestra cuando Pi usa un modelo de Ollama Cloud; con otro proveedor, un modelo local sin alias `:cloud` o sin modelo, no hay estado, timers ni peticiones.
+The extension only queries `GET https://ollama.com/api/balance` (one automatic read per minute at most; never inference). It is **conditional on the active model**: it only appears when Pi is running an Ollama Cloud model; with any other provider, a local model without a `:cloud` alias, or no model selected, there is no status, no timers and no requests.
 
-## Requisitos
-
-- Pi 1.7.0 o compatible.
-- Node.js 22.19+ (incluido en el runtime de Pi).
-- Variable de entorno `OLLAMA_API_KEY` (clave de Ollama Cloud).
-
-## Instalación
-
-### Global (todos los proyectos)
+Official install method:
 
 ```bash
-git clone <este-repositorio> ~/.pi/agent/extensions/ollama-usage
-# o como paquete npm/git habilitado para Pi:
-pi install npm:ollama-usage   # si se publica en npm
-pi install git:<url-del-repo> # instalación directa desde git
+pi install git:github.com/w00x/pi-ollama-usage@master
 ```
 
-### Local (solo un proyecto)
+## Requirements
+
+- Pi 1.7.0 or compatible.
+- Node.js 22.19+ (already part of the Pi runtime).
+- The `OLLAMA_API_KEY` environment variable (your Ollama Cloud key).
+
+No runtime dependencies: Pi supplies `@earendil-works/pi-coding-agent` as a peer; nothing else is needed at runtime.
+
+## Installation
+
+### Official method — managed install
 
 ```bash
-git clone <este-repositorio> .pi/extensions/ollama-usage
+pi install git:github.com/w00x/pi-ollama-usage@master
 ```
 
-### Prueba rápida sin instalar
+Pi clones the repository, reconciles it to the ref and registers it as a package in your `settings.json` (managed install, dependency handling included). Update later with:
 
 ```bash
-OLLAMA_API_KEY=... pi -e ./src/index.ts
+pi update --extensions
 ```
 
-Tras `pi install` o la clonación en `~/.pi/agent/extensions/`, la extensión se carga y recarga automáticamente con `/reload`.
+### Alternatives
 
-## Configuración
+**Settings.json** (declarative equivalent) in `~/.pi/agent/settings.json`:
 
-| Variable | Obligatoria | Descripción |
+```json
+{
+  "packages": [
+    "git:github.com/w00x/pi-ollama-usage@master"
+  ]
+}
+```
+
+**Manual clone — global (all projects):**
+
+```bash
+git clone git@github.com:w00x/pi-ollama-usage.git ~/.pi/agent/extensions/pi-ollama-usage
+```
+
+No `npm install` required. To update: `cd ~/.pi/agent/extensions/pi-ollama-usage && git pull`, then `/reload`.
+
+**Manual clone — project only:**
+
+```bash
+git clone git@github.com:w00x/pi-ollama-usage.git /path/to/project/.pi/extensions/pi-ollama-usage
+```
+
+**Quick trial without installing:**
+
+```bash
+pi -e ~/projects/pi-ollama-usage/src/index.ts
+```
+
+## Configuration
+
+| Variable | Required | Description |
 | :--- | :--- | :--- |
-| `OLLAMA_API_KEY` | Sí | Clave de Ollama Cloud. Se lee del entorno al iniciar la sesión y en cada refresh manual; nunca se registra, persiste ni acepta por comando. |
+| `OLLAMA_API_KEY` | Yes | Ollama Cloud key. Read from the environment at session start and on every manual refresh; never logged, persisted, or accepted as a command argument. |
 
-La clave se envía únicamente como `Authorization: Bearer <OLLAMA_API_KEY>` contra `https://ollama.com/api/balance`.
+Pi inherits your shell environment, so export the key before launching `pi` (e.g. in `~/.zshrc`):
 
-## Formato y estados del minifooter
+```bash
+export OLLAMA_API_KEY="your-ollama-cloud-key"
+```
 
-| Estado | Línea |
+The key is sent only as `Authorization: Bearer <OLLAMA_API_KEY>` against `https://ollama.com/api/balance`.
+
+## Minifooter format and states
+
+| State | Line |
 | :--- | :--- |
-| Lectura válida | `Ollama · Plan 27.5% ↻13d 9h · $97.50` |
-| Cargando sin datos | `Ollama · cargando…` |
-| Sin API key | `Ollama · sin API key` |
-| Datos antiguos tras fallo | `Ollama ⚠ Plan 27.5% ↻13d 9h · $97.50` |
-| Error sin datos | `Ollama · error <causa>` |
-| Cupo incluido en 0 | `Ollama · Plan n/a ↻13d 9h · $97.50` |
+| Valid reading | `Ollama · Plan 27.5% ↻13d 9h · $97.50` |
+| Loading without data | `Ollama · cargando…` |
+| Missing API key | `Ollama · sin API key` |
+| Stale data after a failure | `Ollama ⚠ Plan 27.5% ↻13d 9h · $97.50` |
+| Error without data | `Ollama · error <cause>` |
+| Zero included quota | `Ollama · Plan n/a ↻13d 9h · $97.50` |
 
-Causas breves de error: `solicitud` (400), `auth` (401), `acceso` (403), `límite` (429), `servicio` (5xx), `red` (timeout/DNS) y `respuesta` (JSON o contrato no compatible). El texto es plano (sin ANSI): sigue siendo legible en terminales estrechos o sin soporte Unicode.
+Brief error causes: `solicitud` (400), `auth` (401), `acceso` (403), `límite` (429), `servicio` (5xx), `red` (timeout/DNS) and `respuesta` (incompatible JSON/contract). Status text is plain (no ANSI): it stays readable on narrow terminals or terminals without Unicode glyph support. The status labels are fixed Spanish keywords defined by the product spec and are shown as-is.
 
-Detalles de cálculo:
+Calculation details:
 
-- El porcentaje corresponde **solo al cupo incluido**; los créditos comprados no se mezclan.
-- Con `allowance_usd: 0` el porcentaje se muestra como `n/a`; créditos y countdown siguen visibles.
-- El countdown se deriva siempre de `period.until − ahora` con redondeo de minutos hacia arriba (`0m` cuando termina).
-- El total `$` no representa gasto histórico (`usage_usd`); es saldo disponible.
+- The percentage refers **only to the included quota**; purchased credits are never mixed in.
+- With `allowance_usd: 0` the percentage renders as `n/a`; credits and countdown remain visible.
+- The countdown is always derived from `period.until − now`, with minutes rounded up (`0m` when it ends).
+- The `$` total does not represent historical spend (`usage_usd`); it is the available balance.
 
-## Comando
+## Command
 
 ```text
-/ollama-usage          # solicita una actualización (alias de refresh)
-/ollama-usage refresh  # ídem
+/ollama-usage          # requests an update (alias of refresh)
+/ollama-usage refresh  # ditto
 ```
 
-- Requiere modo interactivo (TUI) y un modelo de Ollama Cloud activo; en caso contrario informa y no consulta.
-- Reutiliza la petición en curso (single-flight) y respeta cualquier bloqueo por `429 Retry-After` activo, informando del tiempo de espera.
-- Argumentos desconocidos muestran la ayuda.
+- Requires interactive mode (TUI) and an active Ollama Cloud model; otherwise it reports and does not query anything.
+- Reuses any in-flight request (single-flight) and respects an active `429 Retry-After` block, reporting the remaining wait.
+- Unknown arguments show the usage help.
 
-## Comportamiento
+## Behavior
 
-- Primera lectura al iniciar la sesión (o al seleccionar un modelo elegible) y refresco automático cada 60 s.
-- El countdown se refresca localmente cada 30 s sin peticiones.
-- Un fallo de red conserva los últimos valores con el prefijo `⚠` y se recupera en el siguiente ciclo sin recargar Pi.
-- Tras un `401/403/400` el polling automático se detiene (permitiendo el intento manual); con `429` se espera al menos el `Retry-After` indicado (mínimo 60 s si falta el header).
-- `session_shutdown` limpia timers, requests en vuelo y el estado del minifooter (`/reload`, `/new`, `/resume`, `/fork` y salida no dejan recursos residuals).
+- First read at session start (or when an eligible model is selected) and automatic refresh every 60 s.
+- The countdown refreshes locally every 30 s with zero requests.
+- A network failure keeps the last values with the `⚠` marker and recovers on the next cycle without reloading Pi.
+- After a `400/401/403` the automatic loop stops (manual attempts still possible); with `429` it waits at least the reported `Retry-After` (60 s minimum when the header is missing).
+- `session_shutdown` clears timers, in-flight requests and the minifooter entry, so `/reload`, `/new`, `/resume`, `/fork` and exit leave no leftover resources.
 
-## Privacidad y seguridad
+## Privacy and security
 
-- La clave solo se lee de `OLLAMA_API_KEY`; no se registra en logs, errores, fixtures ni historial, y no se acepta como argumento.
-- Los mensajes de error están saneados: nunca incluyen headers, tokens, URLs con credenciales ni el cuerpo de error remoto.
-- Solo se habla con `https://ollama.com/api/balance`; no hay llamadas de inferencia ni a `/api/usage`.
-- Errores de telemetría nunca interrumpen prompts, streaming, herramientas ni el cierre de Pi.
+- The key is read only from `OLLAMA_API_KEY`; it is never written to logs, errors, fixtures or history, and never accepted as an argument.
+- Error messages are sanitized: they never include headers, tokens, URLs with credentials or the remote error body.
+- Only `https://ollama.com/api/balance` is contacted; no inference calls and no `/api/usage` reads.
+- Telemetry failures never interrupt prompts, streaming, tools or Pi shutdown.
 
-## Desarrollo
+## Development
 
 ```bash
-npm install        # dependencias de desarrollo (vitest, typescript)
-npm test           # suites unitarias, sin tráfico real de red
+npm install        # development dependencies (vitest, typescript)
+npm test           # unit suites, no real network traffic
 npm run typecheck  # tsc --noEmit
 ```
 
-Prueba de humo opcional (una única petición autenticada, sin inferencia; requiere `OLLAMA_API_KEY` en el entorno y no imprime la clave):
+Optional authenticated smoke test (one non-destructive `GET /api/balance`; requires `OLLAMA_API_KEY` in the environment, never prints the key, never calls inference):
 
 ```bash
 node scripts/smoke-balance.mjs
 ```
 
-## Limitaciones (v1.0)
+## Limitations (v1.0)
 
-- Solo el contrato monetario actual de `/api/balance`; otras estructuras se marcan como `error respuesta`.
-- Sin gráficas, histórico por modelo, desglose de tokens, gestión de equipos (`scope=team`) ni compra de créditos.
-- Sin persistencia: el snapshot vive en memoria por sesión.
+- Only the current monetary contract of `/api/balance`; any other structure is reported as `error respuesta`.
+- No graphs, per-model history, token breakdown, team management (`scope=team`) or credit purchases.
+- No persistence: the snapshot lives in memory per session.
